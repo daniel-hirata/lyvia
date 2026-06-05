@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>∮ Para Você</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;1,700&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1018;
+    --paper: #f5efe8;
+    --blush: #e8627a;
+    --sage: #7a9e7e;
+    --ochre: #c9823a;
+    --lavender: #9b7fb6;
+    --charcoal: #3d3440;
+    --cream: #fdf6ee;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* CANVAS DE FUNDO */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.18;
+  }
+
+  /* CURSOR PERSONALIZADO */
+  #cursor-trail {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* CONTAINER PRINCIPAL */
+  .page {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+  }
+
+  /* SEÇÃO HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sketch-frame {
+    border: 3px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--blush), 12px 12px 0 var(--lavender);
+    padding: 3rem 3.5rem;
+    max-width: 700px;
+    width: 100%;
+    position: relative;
+    background: var(--cream);
+    animation: floatIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    opacity: 0;
+    transform: translateY(40px) rotate(-1deg);
+  }
+
+  @keyframes floatIn {
+    to { opacity: 1; transform: translateY(0) rotate(-1deg); }
+  }
+
+  .corner-doodle {
+    position: absolute;
+    font-size: 1.4rem;
+    opacity: 0.6;
+  }
+  .corner-doodle.tl { top: 8px; left: 12px; }
+  .corner-doodle.tr { top: 8px; right: 12px; }
+  .corner-doodle.bl { bottom: 8px; left: 12px; }
+  .corner-doodle.br { bottom: 8px; right: 12px; }
+
+  .hero-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--blush);
+    margin-bottom: 1rem;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+    color: var(--ink);
+  }
+
+  .hero-math {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--lavender);
+    margin-bottom: 1.5rem;
+    opacity: 0.8;
+  }
+
+  .hero-text {
+    font-family: 'Caveat', cursive;
+    font-size: 1.25rem;
+    line-height: 1.7;
+    color: var(--charcoal);
+    border-left: 3px solid var(--blush);
+    padding-left: 1rem;
+    margin-top: 1.2rem;
+  }
+
+  .underline-sketch {
+    display: inline-block;
+    position: relative;
+  }
+  .underline-sketch::after {
+    content: '';
+    position: absolute;
+    left: 0; bottom: -4px;
+    width: 100%; height: 3px;
+    background: var(--blush);
+    transform: skewX(-15deg);
+  }
+
+  /* BOTÃO */
+  .btn-explore {
+    display: inline-block;
+    margin-top: 2rem;
+    padding: 0.75rem 2rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 4px 4px 0 var(--blush);
+  }
+  .btn-explore:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--blush);
+  }
+
+  /* SEÇÃO MATEMÁTICA */
+  .section {
+    padding: 5rem 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .section-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--ochre);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    margin-bottom: 2rem;
+    position: relative;
+    display: inline-block;
+  }
+
+  /* GRADE DE CARDS MATEMÁTICOS */
+  .math-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .math-card {
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    padding: 1.5rem;
+    position: relative;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .math-card:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--sage);
+  }
+  .math-card.active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .math-card-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+  .math-card-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--blush);
+    margin-bottom: 0.4rem;
+  }
+  .math-card.active .math-card-label { color: var(--lavender); }
+  .math-card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+  .math-card-body {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    opacity: 0.75;
+  }
+  .math-formula {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--lavender);
+    margin-top: 0.75rem;
+    padding: 0.4rem 0.75rem;
+    background: rgba(155,127,182,0.1);
+    border-left: 2px solid var(--lavender);
+  }
+  .math-card.active .math-formula {
+    background: rgba(155,127,182,0.2);
+  }
+
+  /* CANVAS INTERATIVO DE GEOMETRIA */
+  .canvas-section {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 4rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .canvas-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 30px,
+      rgba(255,255,255,0.02) 30px,
+      rgba(255,255,255,0.02) 31px
+    );
+  }
+
+  .canvas-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .canvas-inner .section-tag { color: var(--ochre); }
+  .canvas-inner .section-title { color: var(--paper); }
+
+  #heart-canvas {
+    display: block;
+    margin: 2rem auto;
+    border: 2px solid rgba(255,255,255,0.15);
+    cursor: crosshair;
+    border-radius: 0;
+    max-width: 100%;
+  }
+
+  .canvas-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    align-items: center;
+  }
+
+  .ctrl-btn {
+    padding: 0.5rem 1.2rem;
+    background: transparent;
+    border: 1.5px solid var(--paper);
+    color: var(--paper);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .ctrl-btn:hover { background: var(--paper); color: var(--ink); }
+  .ctrl-btn.active { background: var(--blush); border-color: var(--blush); }
+
+  .ctrl-label {
+    font-size: 0.7rem;
+    opacity: 0.5;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 2px;
+    background: rgba(255,255,255,0.3);
+    outline: none;
+    cursor: pointer;
+    width: 120px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--blush);
+    border: none;
+    cursor: pointer;
+  }
+
+  /* SEÇÃO CARTA */
+  .letter-section {
+    padding: 5rem 2rem;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .letter-paper {
+    background: var(--cream);
+    border: 1px solid rgba(26,16,24,0.2);
+    padding: 3rem 3.5rem;
+    position: relative;
+    box-shadow: 0 2px 40px rgba(26,16,24,0.08);
+    animation: none;
+  }
+
+  /* linhas de papel */
+  .letter-paper::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      transparent,
+      transparent 31px,
+      rgba(26,16,24,0.07) 31px,
+      rgba(26,16,24,0.07) 32px
+    );
+    pointer-events: none;
+  }
+
+  .letter-date {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    text-align: right;
+    color: var(--ochre);
+    margin-bottom: 2rem;
+    position: relative;
+  }
+
+  .letter-body {
+    font-family: 'Caveat', cursive;
+    font-size: 1.2rem;
+    line-height: 2.0;
+    color: var(--charcoal);
+    position: relative;
+  }
+
+  .letter-highlight {
+    background: linear-gradient(180deg, transparent 60%, rgba(232,98,122,0.3) 60%);
+    font-weight: 700;
+  }
+
+  .letter-signature {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.6rem;
+    margin-top: 2rem;
+    text-align: right;
+    color: var(--blush);
+  }
+
+  /* SEÇÃO GOLDEN RATIO / ARTE */
+  .spiral-section {
+    padding: 4rem 2rem;
+    background: var(--charcoal);
+    color: var(--paper);
+    overflow: hidden;
+    position: relative;
+  }
+
+  #spiral-canvas {
+    display: block;
+    margin: 2rem auto;
+    max-width: 100%;
+  }
+
+  .spiral-text {
+    max-width: 500px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .spiral-formula {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.2rem;
+    color: var(--ochre);
+    letter-spacing: 0.1em;
+    margin: 1rem 0;
+  }
+
+  .spiral-desc {
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    opacity: 0.7;
+    line-height: 1.6;
+  }
+
+  /* SEÇÃO FINAL */
+  .finale {
+    padding: 6rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .finale-title {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    margin-bottom: 1rem;
+  }
+
+  .finale-eq {
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    color: var(--lavender);
+    margin: 0.5rem 0 2rem;
+  }
+
+  #firework-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .finale-btn {
+    padding: 1rem 2.5rem;
+    background: var(--blush);
+    color: white;
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 5px 5px 0 var(--lavender);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .finale-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 var(--lavender);
+  }
+
+  /* DIVIDER DECORATIVO */
+  .divider {
+    text-align: center;
+    padding: 1rem 0;
+    font-size: 1.2rem;
+    opacity: 0.3;
+    letter-spacing: 1rem;
+  }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: fixed;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.4rem 0.8rem;
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0;
+    transition: opacity 0.2s;
+    letter-spacing: 0.1em;
+  }
+  .tooltip.show { opacity: 1; }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* DOODLES FLUTUANTES */
+  .floating-doodle {
+    position: absolute;
+    font-size: 1.5rem;
+    opacity: 0.12;
+    animation: floatDoodle 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes floatDoodle {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(8deg); }
+  }
+
+  @media (max-width: 600px) {
+    .sketch-frame { padding: 2rem 1.5rem; }
+    .letter-paper { padding: 2rem 1.5rem; }
+    .math-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="firework-canvas"></canvas>
+<div id="cursor-trail"></div>
+<div class="tooltip" id="tooltip"></div>
+
+<div class="page">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="floating-doodle" style="top:10%;left:5%;animation-delay:0s">∑</div>
+    <div class="floating-doodle" style="top:20%;right:8%;animation-delay:1.5s">◇</div>
+    <div class="floating-doodle" style="bottom:15%;left:12%;animation-delay:3s">π</div>
+    <div class="floating-doodle" style="bottom:20%;right:5%;animation-delay:0.8s">∞</div>
+    <div class="floating-doodle" style="top:50%;left:3%;animation-delay:2.2s">✦</div>
+
+    <div class="sketch-frame">
+      <span class="corner-doodle tl">✏</span>
+      <span class="corner-doodle tr">◈</span>
+      <span class="corner-doodle bl">∮</span>
+      <span class="corner-doodle br">✦</span>
+
+      <div class="hero-label">// 12 . 06 . 2025</div>
+      <h1 class="hero-title">Para a pessoa que <span class="underline-sketch">eu escolheria</span><br>em qualquer equação</h1>
+      <div class="hero-math">f(x) = amor · e^(tempo) + você</div>
+      <p class="hero-text">
+        Não existe fórmula que defina o que sinto, mas se existisse,
+        tu serias a variável mais bonita de todas.
+      </p>
+      <button class="btn-explore" onclick="scrollToMath()">→ explorar</button>
+    </div>
+  </section>
+
+  <div class="divider">· · · ✦ · · ·</div>
+
+  <!-- SEÇÃO MATEMÁTICA -->
+  <section class="section" id="math-section">
+    <span class="section-tag reveal">// matemática como linguagem do amor</span>
+    <h2 class="section-title reveal">Cada teorema<br>é sobre você</h2>
+
+    <div class="math-grid">
+      <div class="math-card reveal" onclick="toggleCard(this)">
+        <div class="math-card-icon">∞</div>
+        <div class="math-card-label">Topologia</div>
+        <div class="math-card-title">Espaço Conexo</div>
+        <div class="math-card-body">Um espaço é conexo quando não pode ser dividido em partes separadas. Nós somos um espaço conexo.</div>
+        <div class="math-formula">∀ A, B abertos: X = A ∪ B ⟹ A∩B ≠ ∅</div>
+      </div>
+
+      <div class="math-card reveal" onclick="toggleCard(this)" style="transition-delay:0.1s">
+        <div class="math-card-icon">φ</div>
+        <div class="math-card-label">Proporção Áurea</div>
+        <div class="math-card-title">Razão Divina</div>
+        <div class="math-card-body">Os gregos acreditavam que φ era a proporção perfeita da beleza. Eu acho que és a prova viva disso.</div>
+        <div class="math-formula">φ = (1 + √5) / 2 ≈ 1.6180339...</div>
+      </div>
+
+      <div class="math-card reveal" onclick="toggleCard(this)" style="transition-delay:0.2s">
+        <div class="math-card-icon">∂</div>
+        <div class="math-card-label">Cálculo</div>
+        <div class="math-card-title">Derivada do Amor</div>
+        <div class="math-card-body">A taxa de variação do que sinto por você é sempre positiva. Só cresce, nunca decresce.</div>
+        <div class="math-formula">d(amor)/dt > 0, ∀ t ≥ t₀</div>
+      </div>
+
+      <div class="math-card reveal" onclick="toggleCard(this)" style="transition-delay:0.3s">
+        <div class="math-card-icon">♡</div>
+        <div class="math-card-label">Geometria</div>
+        <div class="math-card-title">Curva Cardioide</div>
+        <div class="math-card-body">Um coração é uma curva matemática — a cardioide. Beleza geométrica com equação própria.</div>
+        <div class="math-formula">r = a(1 − cos θ)</div>
+      </div>
+
+      <div class="math-card reveal" onclick="toggleCard(this)" style="transition-delay:0.4s">
+        <div class="math-card-icon">∫</div>
+        <div class="math-card-label">Análise</div>
+        <div class="math-card-title">Integral da Saudade</div>
+        <div class="math-card-body">A soma infinita de pequenos momentos contigo resulta em algo incalculavelmente grande.</div>
+        <div class="math-formula">∫₀^∞ você(t) dt = ∞</div>
+      </div>
+
+      <div class="math-card reveal" onclick="toggleCard(this)" style="transition-delay:0.5s">
+        <div class="math-card-icon">◑</div>
+        <div class="math-card-label">Teoria dos Conjuntos</div>
+        <div class="math-card-title">Conjunto Fechado</div>
+        <div class="math-card-body">Meu mundo era aberto. Com você entrou, ele se fechou — perfeito, contendo tudo o que precisa.</div>
+        <div class="math-formula">cl(A) ⊇ A, e tudo que importa ∈ A</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider">· · · ✦ · · ·</div>
+
+  <!-- CANVAS INTERATIVO -->
+  <section class="canvas-section" id="canvas-section">
+    <div class="canvas-inner">
+      <span class="section-tag">// desenhe conosco</span>
+      <h2 class="section-title">O Coração tem<br>equação</h2>
+      <p style="font-family:'Caveat',cursive;font-size:1.1rem;opacity:0.6;margin-top:-1rem;margin-bottom:1rem;">
+        Clique e arraste no canvas para criar seu próprio desenho
+      </p>
+
+      <canvas id="heart-canvas" width="860" height="420"></canvas>
+
+      <div class="canvas-controls">
+        <span class="ctrl-label">forma:</span>
+        <button class="ctrl-btn active" id="btn-heart" onclick="setMode('heart')">♡ Coração</button>
+        <button class="ctrl-btn" id="btn-rose" onclick="setMode('rose')">✾ Rosa polar</button>
+        <button class="ctrl-btn" id="btn-liss" onclick="setMode('lissajous')">∿ Lissajous</button>
+        <button class="ctrl-btn" id="btn-free" onclick="setMode('free')">✏ Livre</button>
+
+        <span class="ctrl-label" style="margin-left:1rem">cor:</span>
+        <button class="ctrl-btn" onclick="setColor('#e8627a')" style="color:#e8627a;border-color:#e8627a">■</button>
+        <button class="ctrl-btn" onclick="setColor('#9b7fb6')" style="color:#9b7fb6;border-color:#9b7fb6">■</button>
+        <button class="ctrl-btn" onclick="setColor('#7a9e7e')" style="color:#7a9e7e;border-color:#7a9e7e">■</button>
+        <button class="ctrl-btn" onclick="setColor('#c9823a')" style="color:#c9823a;border-color:#c9823a">■</button>
+        <button class="ctrl-btn" onclick="setColor('#f5efe8')" style="color:#f5efe8;border-color:#f5efe8">■</button>
+
+        <span class="ctrl-label" style="margin-left:1rem">espessura:</span>
+        <input type="range" id="brush-size" min="1" max="12" value="2" oninput="updateBrush(this.value)">
+
+        <button class="ctrl-btn" onclick="clearCanvas()" style="margin-left:auto">⌫ Limpar</button>
+        <button class="ctrl-btn" onclick="saveCanvas()">↓ Salvar</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider" style="background:var(--charcoal);color:var(--paper);margin:0;padding:1rem 0">· · · ✦ · · ·</div>
+
+  <!-- ESPIRAL ÁUREA -->
+  <section class="spiral-section">
+    <div class="spiral-text">
+      <span class="section-tag" style="display:block;color:var(--ochre);font-size:0.65rem;letter-spacing:0.4em;text-transform:uppercase;margin-bottom:0.5rem">// proporção áurea</span>
+      <h2 class="section-title" style="font-family:'Playfair Display',serif;font-size:2rem;margin-bottom:0.5rem">A Espiral que<br>não tem fim</h2>
+      <div class="spiral-formula">φ = 1.6180339887...</div>
+      <p class="spiral-desc">
+        A natureza usa φ para desenhar conchas, flores, galáxias.<br>
+        Quem te desenhou claramente conhecia essa proporção.
+      </p>
+    </div>
+    <canvas id="spiral-canvas" width="500" height="500"></canvas>
+  </section>
+
+  <!-- CARTA MANUSCRITA -->
+  <section class="letter-section">
+    <span class="section-tag reveal" style="color:var(--lavender)">// carta</span>
+    <h2 class="section-title reveal" style="margin-bottom:2rem">Em palavras simples</h2>
+
+    <div class="letter-paper reveal">
+      <div class="letter-date">12 de junho, 2025 — Dia dos Namorados</div>
+      <div class="letter-body">
+        Eu poderia escrever sobre conjuntos e integrais o dia inteiro,<br>
+        mas a verdade é simples:<br><br>
+
+        Você é a pessoa com quem eu quero <span class="letter-highlight">dividir os espaços silenciosos</span>.<br><br>
+
+        Gosto do jeito que você vê o mundo — nas margens dos cadernos,<br>
+        nos detalhes que só artistas percebem,<br>
+        nas linhas que você cria sem nem perceber.<br><br>
+
+        Em qualquer universo, em qualquer sistema de equações,<br>
+        a solução que faz tudo fazer sentido <span class="letter-highlight">é você</span>.<br><br>
+
+        Feliz dia dos namorados. ✦
+      </div>
+      <div class="letter-signature">— com amor</div>
+    </div>
+  </section>
+
+  <!-- FINALE -->
+  <section class="finale">
+    <div class="floating-doodle" style="top:10%;left:10%;font-size:3rem">✦</div>
+    <div class="floating-doodle" style="top:20%;right:15%;font-size:2rem;animation-delay:1s">◇</div>
+    <h2 class="finale-title reveal">E assim,<br>o teorema é provado.</h2>
+    <div class="finale-eq reveal">∀ t ≥ agora : eu_amo(você) = verdadeiro ∎</div>
+    <p style="font-family:'Caveat',cursive;font-size:1.2rem;opacity:0.6;margin-bottom:2rem" class="reveal">
+      (∎ é o símbolo de "fim da prova" — está provado.)
+    </p>
+    <button class="finale-btn reveal" onclick="launchFireworks()">✦ Celebrar ✦</button>
+  </section>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// CANVAS DE FUNDO — GRADE PONTILHADA
+// ═══════════════════════════════════════
+(function() {
+  const c = document.getElementById('bg-canvas');
+  const ctx = c.getContext('2d');
+  function resize() { c.width = window.innerWidth; c.height = window.innerHeight; draw(); }
+  function draw() {
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#1a1018';
+    for(let x=0;x<c.width;x+=28) for(let y=0;y<c.height;y+=28) {
+      ctx.beginPath(); ctx.arc(x,y,1.2,0,Math.PI*2); ctx.fill();
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ═══════════════════════════════════════
+// SCROLL REVEAL
+// ═══════════════════════════════════════
+const revealEls = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.15 });
+revealEls.forEach(el => obs.observe(el));
+
+// ═══════════════════════════════════════
+// NAVEGAÇÃO
+// ═══════════════════════════════════════
+function scrollToMath() {
+  document.getElementById('math-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function toggleCard(el) {
+  el.classList.toggle('active');
+}
+
+// ═══════════════════════════════════════
+// CANVAS INTERATIVO DE DESENHO
+// ═══════════════════════════════════════
+const hc = document.getElementById('heart-canvas');
+const hctx = hc.getContext('2d');
+let drawMode = 'heart';
+let isDrawing = false;
+let drawColor = '#e8627a';
+let brushSize = 2;
+let lastX = 0, lastY = 0;
+let animFrame = null;
+let animT = 0;
+
+function resizeHeartCanvas() {
+  const saved = hctx.getImageData(0, 0, hc.width, hc.height);
+  const maxW = Math.min(860, window.innerWidth - 40);
+  hc.style.width = maxW + 'px';
+}
+resizeHeartCanvas();
+window.addEventListener('resize', resizeHeartCanvas);
+
+// Desenha coração inicial com equação
+drawHeartEquation();
+
+function drawHeartEquation() {
+  hctx.clearRect(0, 0, hc.width, hc.height);
+  hctx.fillStyle = '#12100f';
+  hctx.fillRect(0, 0, hc.width, hc.height);
+
+  // Grade de pontos
+  hctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for(let x=0;x<hc.width;x+=20) for(let y=0;y<hc.height;y+=20) {
+    hctx.beginPath(); hctx.arc(x,y,0.8,0,Math.PI*2); hctx.fill();
+  }
+
+  if(drawMode === 'heart') drawHeart();
+  else if(drawMode === 'rose') drawRose();
+  else if(drawMode === 'lissajous') drawLissajous();
+}
+
+function drawHeart() {
+  const cx = hc.width/2, cy = hc.height/2, scale = 90;
+  hctx.beginPath();
+  for(let t=0; t<=Math.PI*2; t+=0.01) {
+    const x = cx + scale * 16*Math.pow(Math.sin(t),3);
+    const y = cy - scale * (13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
+    t===0 ? hctx.moveTo(x,y) : hctx.lineTo(x,y);
+  }
+  hctx.strokeStyle = drawColor;
+  hctx.lineWidth = 2;
+  hctx.shadowColor = drawColor;
+  hctx.shadowBlur = 12;
+  hctx.stroke();
+  hctx.shadowBlur = 0;
+
+  // Preenchimento suave
+  hctx.globalAlpha = 0.08;
+  hctx.fillStyle = drawColor;
+  hctx.fill();
+  hctx.globalAlpha = 1;
+
+  // Fórmula
+  hctx.fillStyle = 'rgba(155,127,182,0.6)';
+  hctx.font = '11px Space Mono, monospace';
+  hctx.fillText('x = 16 sin³(t)   y = 13cos(t) − 5cos(2t) − 2cos(3t) − cos(4t)', 12, hc.height-14);
+}
+
+function drawRose() {
+  const cx = hc.width/2, cy = hc.height/2, scale = 150, k = 5;
+  hctx.beginPath();
+  for(let t=0; t<=Math.PI*2; t+=0.005) {
+    const r = scale * Math.cos(k*t);
+    const x = cx + r * Math.cos(t);
+    const y = cy + r * Math.sin(t);
+    t===0 ? hctx.moveTo(x,y) : hctx.lineTo(x,y);
+  }
+  hctx.strokeStyle = drawColor; hctx.lineWidth = 1.5;
+  hctx.shadowColor = drawColor; hctx.shadowBlur = 10;
+  hctx.stroke(); hctx.shadowBlur = 0;
+  hctx.fillStyle = 'rgba(155,127,182,0.6)'; hctx.font = '11px Space Mono, monospace';
+  hctx.fillText('r = cos(5θ)  — Rosa polar de 5 pétalas', 12, hc.height-14);
+}
+
+function drawLissajous() {
+  const cx = hc.width/2, cy = hc.height/2, a=170, b=150, da=3, db=4, delta=Math.PI/4;
+  hctx.beginPath();
+  for(let t=0; t<=Math.PI*2; t+=0.005) {
+    const x = cx + a * Math.sin(da*t + delta);
+    const y = cy + b * Math.sin(db*t);
+    t===0 ? hctx.moveTo(x,y) : hctx.lineTo(x,y);
+  }
+  hctx.strokeStyle = drawColor; hctx.lineWidth = 1.5;
+  hctx.shadowColor = drawColor; hctx.shadowBlur = 10;
+  hctx.stroke(); hctx.shadowBlur = 0;
+  hctx.fillStyle = 'rgba(155,127,182,0.6)'; hctx.font = '11px Space Mono, monospace';
+  hctx.fillText('x = sin(3t + π/4)   y = sin(4t)  — Lissajous', 12, hc.height-14);
+}
+
+function setMode(m) {
+  drawMode = m;
+  document.querySelectorAll('#canvas-section .ctrl-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-'+m).classList.add('active');
+  if(m !== 'free') drawHeartEquation();
+  else { hctx.clearRect(0,0,hc.width,hc.height); hctx.fillStyle='#12100f'; hctx.fillRect(0,0,hc.width,hc.height); }
+}
+
+function setColor(c) { drawColor = c; if(drawMode!=='free') drawHeartEquation(); }
+function updateBrush(v) { brushSize = parseInt(v); }
+function clearCanvas() { drawHeartEquation(); }
+function saveCanvas() {
+  const a = document.createElement('a');
+  a.download = 'nosso-canvas.png';
+  a.href = hc.toDataURL();
+  a.click();
+}
+
+// Desenho livre
+function getPos(e) {
+  const r = hc.getBoundingClientRect();
+  const scale = hc.width / r.width;
+  if(e.touches) return { x:(e.touches[0].clientX-r.left)*scale, y:(e.touches[0].clientY-r.top)*scale };
+  return { x:(e.clientX-r.left)*scale, y:(e.clientY-r.top)*scale };
+}
+
+hc.addEventListener('mousedown', e => { if(drawMode!=='free') return; isDrawing=true; const p=getPos(e); lastX=p.x; lastY=p.y; });
+hc.addEventListener('mousemove', e => {
+  if(!isDrawing||drawMode!=='free') return;
+  const p=getPos(e);
+  hctx.beginPath(); hctx.moveTo(lastX,lastY); hctx.lineTo(p.x,p.y);
+  hctx.strokeStyle=drawColor; hctx.lineWidth=brushSize; hctx.lineCap='round'; hctx.lineJoin='round';
+  hctx.shadowColor=drawColor; hctx.shadowBlur=brushSize; hctx.stroke(); hctx.shadowBlur=0;
+  lastX=p.x; lastY=p.y;
+});
+hc.addEventListener('mouseup', () => isDrawing=false);
+hc.addEventListener('mouseleave', () => isDrawing=false);
+hc.addEventListener('touchstart', e=>{e.preventDefault();if(drawMode!=='free')return;isDrawing=true;const p=getPos(e);lastX=p.x;lastY=p.y;},{passive:false});
+hc.addEventListener('touchmove', e=>{e.preventDefault();if(!isDrawing||drawMode!=='free')return;const p=getPos(e);hctx.beginPath();hctx.moveTo(lastX,lastY);hctx.lineTo(p.x,p.y);hctx.strokeStyle=drawColor;hctx.lineWidth=brushSize;hctx.lineCap='round';hctx.lineJoin='round';hctx.stroke();lastX=p.x;lastY=p.y;},{passive:false});
+hc.addEventListener('touchend', ()=>isDrawing=false);
+
+// ═══════════════════════════════════════
+// ESPIRAL ÁUREA
+// ═══════════════════════════════════════
+(function() {
+  const sc = document.getElementById('spiral-canvas');
+  const sctx = sc.getContext('2d');
+  const phi = (1+Math.sqrt(5))/2;
+
+  function drawSpiral() {
+    sctx.clearRect(0,0,sc.width,sc.height);
+    sctx.fillStyle = '#3d3440';
+    sctx.fillRect(0,0,sc.width,sc.height);
+
+    const cx = sc.width/2, cy = sc.height/2;
+    let size = 200, x = cx - size/2, y = cy - size/2;
+    const colors = ['#e8627a','#9b7fb6','#c9823a','#7a9e7e','#f5efe8','#e8627a','#9b7fb6','#c9823a'];
+
+    // Retângulos áureos
+    for(let i=0; i<8; i++) {
+      sctx.strokeStyle = colors[i%colors.length];
+      sctx.lineWidth = 1;
+      sctx.globalAlpha = 0.4;
+      sctx.strokeRect(x, y, size, size);
+      sctx.globalAlpha = 1;
+
+      // Arco
+      sctx.beginPath();
+      if(i%4===0) sctx.arc(x+size, y+size, size, Math.PI, Math.PI*1.5);
+      else if(i%4===1) sctx.arc(x, y+size, size, Math.PI*1.5, 0);
+      else if(i%4===2) sctx.arc(x, y, size, 0, Math.PI*0.5);
+      else sctx.arc(x+size, y, size, Math.PI*0.5, Math.PI);
+
+      sctx.strokeStyle = colors[i%colors.length];
+      sctx.lineWidth = 2;
+      sctx.shadowColor = colors[i%colors.length];
+      sctx.shadowBlur = 8;
+      sctx.stroke();
+      sctx.shadowBlur = 0;
+
+      const newSize = size/phi;
+      if(i%4===0) { x = x+size-newSize; }
+      else if(i%4===1) { y = y+size-newSize; }
+      else if(i%4===2) { }
+      else { x = x; y = y; }
+
+      if(i%4===0) y += size - newSize;
+      else if(i%4===1) x -= newSize;
+      else if(i%4===2) y -= newSize;
+      else x += size - newSize;
+
+      if(i%4===0) { x = x - (size - newSize); y = y - (size-newSize); }
+
+      // Simplificado — desenha apenas os arcos progressivos
+      size = newSize;
+    }
+
+    // Redesenha mais limpo
+    sctx.clearRect(0,0,sc.width,sc.height);
+    sctx.fillStyle = '#3d3440';
+    sctx.fillRect(0,0,sc.width,sc.height);
+
+    let s = 180, px = cx, py = cy;
+    let dirs = [{dx:1,dy:0,qx:0,qy:1},{dx:0,dy:1,qx:-1,qy:0},{dx:-1,dy:0,qx:0,qy:-1},{dx:0,dy:-1,qx:1,qy:0}];
+    let ox = px, oy = py;
+
+    for(let i=0; i<12; i++) {
+      const d = dirs[i%4];
+      const ns = s/phi;
+      const col = colors[i%colors.length];
+
+      sctx.beginPath();
+      let startA, endA;
+      if(i%4===0) { startA=Math.PI; endA=Math.PI*0.5; }
+      else if(i%4===1) { startA=Math.PI*1.5; endA=Math.PI; }
+      else if(i%4===2) { startA=0; endA=Math.PI*1.5; }
+      else { startA=Math.PI*0.5; endA=0; }
+
+      sctx.arc(ox, oy, s, startA, endA, true);
+      sctx.strokeStyle = col;
+      sctx.lineWidth = 1.5;
+      sctx.shadowColor = col;
+      sctx.shadowBlur = 6;
+      sctx.stroke();
+      sctx.shadowBlur = 0;
+
+      if(i%4===0) ox += s;
+      else if(i%4===1) oy += s;
+      else if(i%4===2) ox -= s;
+      else oy -= s;
+
+      s = ns;
+    }
+
+    // Pontos φ
+    sctx.fillStyle = '#f5efe8';
+    sctx.font = '11px Space Mono, monospace';
+    sctx.globalAlpha = 0.4;
+    sctx.fillText('φ = 1.618...', 10, sc.height-10);
+    sctx.globalAlpha = 1;
+  }
+
+  // Espiral animada com rotação suave
+  let angle = 0;
+  function animSpiral() {
+    sctx.clearRect(0,0,sc.width,sc.height);
+    sctx.fillStyle = '#3d3440'; sctx.fillRect(0,0,sc.width,sc.height);
+    sctx.save();
+    sctx.translate(sc.width/2, sc.height/2);
+    sctx.rotate(angle);
+    sctx.translate(-sc.width/2, -sc.height/2);
+
+    const cx2 = sc.width/2, cy2 = sc.height/2;
+    for(let t=0; t<Math.PI*8; t+=0.05) {
+      const r = 3 * phi * t;
+      const x2 = cx2 + r * Math.cos(t);
+      const y2 = cy2 + r * Math.sin(t);
+      const h = (t/(Math.PI*8))*360;
+      sctx.fillStyle = `hsl(${h+300},60%,65%)`;
+      sctx.globalAlpha = 0.7;
+      sctx.beginPath(); sctx.arc(x2,y2,1.2,0,Math.PI*2); sctx.fill();
+    }
+    sctx.globalAlpha = 1;
+    sctx.restore();
+
+    sctx.fillStyle = 'rgba(245,239,232,0.4)';
+    sctx.font = '11px Space Mono, monospace';
+    sctx.fillText('Espiral de Fibonacci · φ = 1.6180339...', 10, sc.height-10);
+
+    angle += 0.003;
+    requestAnimationFrame(animSpiral);
+  }
+  animSpiral();
+})();
+
+// ═══════════════════════════════════════
+// FOGOS DE ARTIFÍCIO
+// ═══════════════════════════════════════
+const fw = document.getElementById('firework-canvas');
+const fctx = fw.getContext('2d');
+fw.width = window.innerWidth; fw.height = window.innerHeight;
+window.addEventListener('resize', () => { fw.width=window.innerWidth; fw.height=window.innerHeight; });
+
+let particles = [];
+let fwActive = false;
+
+class Particle {
+  constructor(x, y, color) {
+    this.x = x; this.y = y;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 6 + 2;
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+    this.alpha = 1;
+    this.color = color;
+    this.size = Math.random() * 3 + 1;
+    this.decay = Math.random() * 0.015 + 0.01;
+    // Alguns são corações
+    this.isHeart = Math.random() < 0.3;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    this.vy += 0.1; // gravity
+    this.alpha -= this.decay;
+    this.vx *= 0.99; this.vy *= 0.99;
+  }
+  draw() {
+    fctx.globalAlpha = this.alpha;
+    fctx.fillStyle = this.color;
+    if(this.isHeart) {
+      const s = this.size * 1.5;
+      fctx.font = s*3+'px serif';
+      fctx.fillText('♡', this.x, this.y);
+    } else {
+      fctx.beginPath(); fctx.arc(this.x, this.y, this.size, 0, Math.PI*2); fctx.fill();
+    }
+  }
+}
+
+function spawnFirework() {
+  const x = Math.random() * fw.width;
+  const y = Math.random() * fw.height * 0.6;
+  const colors = ['#e8627a','#9b7fb6','#c9823a','#7a9e7e','#f5efe8'];
+  const color = colors[Math.floor(Math.random()*colors.length)];
+  for(let i=0;i<80;i++) particles.push(new Particle(x,y,color));
+}
+
+function animFireworks() {
+  if(!fwActive) { fctx.clearRect(0,0,fw.width,fw.height); return; }
+  fctx.fillStyle = 'rgba(0,0,0,0.15)';
+  fctx.fillRect(0,0,fw.width,fw.height);
+  particles = particles.filter(p => p.alpha > 0);
+  particles.forEach(p => { p.update(); p.draw(); });
+  fctx.globalAlpha = 1;
+  requestAnimationFrame(animFireworks);
+}
+
+let fwInterval;
+function launchFireworks() {
+  fwActive = true;
+  animFireworks();
+  spawnFirework(); spawnFirework();
+  fwInterval = setInterval(() => { spawnFirework(); if(Math.random()<0.4) spawnFirework(); }, 600);
+  setTimeout(() => {
+    clearInterval(fwInterval);
+    fwActive = false;
+  }, 8000);
+}
+
+// ═══════════════════════════════════════
+// CURSOR TRILHA
+// ═══════════════════════════════════════
+const trail = [];
+const trailCanvas = document.createElement('canvas');
+trailCanvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9990';
+document.body.appendChild(trailCanvas);
+const tctx = trailCanvas.getContext('2d');
+trailCanvas.width = window.innerWidth; trailCanvas.height = window.innerHeight;
+window.addEventListener('resize', () => { trailCanvas.width=window.innerWidth; trailCanvas.height=window.innerHeight; });
+
+let mouseX=0, mouseY=0;
+document.addEventListener('mousemove', e => { mouseX=e.clientX; mouseY=e.clientY; trail.push({x:e.clientX,y:e.clientY,t:Date.now()}); });
+
+function animTrail() {
+  tctx.clearRect(0,0,trailCanvas.width,trailCanvas.height);
+  const now = Date.now();
+  const alive = trail.filter(p => now-p.t < 600);
+  trail.length = 0; trail.push(...alive);
+  for(let i=1;i<alive.length;i++) {
+    const p = alive[i], pp = alive[i-1];
+    const age = (now-p.t)/600;
+    tctx.beginPath();
+    tctx.moveTo(pp.x,pp.y); tctx.lineTo(p.x,p.y);
+    tctx.strokeStyle = `rgba(232,98,122,${(1-age)*0.4})`;
+    tctx.lineWidth = (1-age)*2;
+    tctx.stroke();
+  }
+  requestAnimationFrame(animTrail);
+}
+animTrail();
+</script>
+</body>
+</html>
